@@ -1,0 +1,6 @@
+{
+  "name": "forge",
+  "description": "Light design → test-contract → implement → review workflow",
+  "version": "0.1.0",
+  "author": { "name": "Anbang Zhang" }
+}
