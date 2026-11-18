@@ -9,8 +9,9 @@ disable-model-invocation: true
 Multi-persona review of a diff. Each persona is a fresh subagent; no persona ever
 edits the repo.
 
-Hard rule for you and every subagent: never use the Edit tool. Repo files stay
-untouched, and scratch files are created or rewritten with Write.
+Hard rule for you and every subagent: repo files are never edited or deleted.
+Scratch work (such as a security proof-of-concept) lives under `mktemp -d`
+outside the repo, where Write and Edit are both fine.
 
 ## Inputs
 
