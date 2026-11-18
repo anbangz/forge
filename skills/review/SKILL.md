@@ -17,8 +17,10 @@ outside the repo, where Write and Edit are both fine.
 
 - The diff: `git diff` plus untracked files from `git status` (the default when no
   scope is given). If the user named files or commits, review that scope instead.
-  If git is unavailable, say so in the report and locate the change by comparing
-  each file against its tests and callers.
+  If git fails with an xcrun cache error (`couldn't create cache file … xcrun_db-…`),
+  it's sandbox write-blocking, not a missing git: say so in the report and locate
+  the change by comparing each file against its tests and callers (reading `.git`
+  objects with Python also works).
 - design.md for this change, if the user gives a path or one exists under
   `docs/designs/` for this work.
 - The user's stated intent, in their words. Without a design.md, review against the
