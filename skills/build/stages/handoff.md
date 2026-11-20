@@ -10,6 +10,9 @@ Present these five items, in order:
    recommendation.
 2. **What was done:** classification, conditional stages, test cases with pass
    evidence, verification output, and the panel summary including auto-fixes.
+   Paste the runs, trimmed to the relevant lines: the new tests failing on
+   their assertions, the same tests passing, and each verify command. A
+   "passes" claim without its command and output is not evidence.
 3. **design.md reconciled:** Status set to implemented, As built filled in. Skip
    this item if the task had no design.md.
 4. **A ready-to-paste PR description**, from the template below.
