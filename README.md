@@ -70,8 +70,11 @@ The flow waits for you at these stops and nowhere else:
 
 - **⏸ Design agreement** (feature). You get a one-page design — goal, a Mermaid
   flow of the traced path, interfaces as signatures, and decisions with
-  one-way doors marked 🚪 and listed first. Expected from you: agree, correct
-  it, or send it back. Nothing is written to disk before your yes.
+  one-way doors marked 🚪 and listed first. Decisions the repo can't answer
+  (limits, semantics, product behavior) come as open questions: a recommended
+  default, alternatives with trade-offs, and room to specify your own.
+  Expected from you: agree, correct it, answer the open decisions, or send it
+  back. Nothing is written to disk before your yes.
 - **⏸ Test-case approval** (feature). Each case is presented as given / when /
   then, named the way tests are named. Expected from you: approve the list, or
   add, drop, or change cases. After this stop the cases are the contract;

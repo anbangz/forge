@@ -48,12 +48,18 @@ in chat:
 - **Interfaces** — signatures, types, or endpoints, each with its file path.
 - **Decisions** — one line each, with the alternative rejected; 🚪 doors first,
   and call each one-way door out explicitly.
+- **Open decisions** — decisions the repo and tools can't answer (Rule 6) are
+  presented here, not in Decisions: the question, your recommended default,
+  two or three alternatives with trade-offs, and an invitation to specify
+  something else. They stay open at the stop; the user's answers move them
+  into Decisions after agreement.
 
 Announce any conditional stages that fired (Rule 1); their outputs get their own
 sections in the file. The prototype offer, if it fired, waits for a yes or no.
 
-Then ⏸ stop for design agreement. Nothing is written to disk before that stop:
-no design file, no test code, no edits.
+Then ⏸ stop for design agreement, with the open decisions awaiting the user's
+answers. Nothing is written to disk before that stop: no design file, no test
+code, no edits.
 
 ## After agreement
 

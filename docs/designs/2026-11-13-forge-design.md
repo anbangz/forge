@@ -62,6 +62,12 @@ flowchart TD
 4. **Evidence at every claim.** Every "passes" comes with the command and its output.
 5. **Bounded loops.** Up to 3 implementation attempts per failing test and up to
    2 review-fix rounds. After that, stop and report.
+6. **Ask when you can't know.** If a decision needs knowledge the repo and your
+   tools can't supply, ask the user before deciding. Present: the decision and
+   what's missing, your recommended default, two or three alternatives with
+   trade-offs, and an explicit invitation to specify their own option. If a
+   wrong guess would redo work or change an interface, it's an ask. Rule 1
+   still governs the rest: what the code can answer is never an ask.
 
 ## Components
 
