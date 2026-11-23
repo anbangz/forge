@@ -17,15 +17,21 @@ lives in [docs/designs/2026-11-13-forge-design.md](docs/designs/2026-11-13-forge
 
 ## Install
 
-**Claude Code** (loads the plugin in place from this repo):
+**Claude Code** — from GitHub (any machine):
 
 ```sh
-claude plugin marketplace add ~/code/forge
+claude plugin marketplace add anbangz/forge
 claude plugin install forge@forge-local
 ```
 
-Edits to the skills take effect at the next session, or immediately after
-`/reload-plugins`.
+**Claude Code** — from a local clone (loads the plugin in place, so edits take
+effect at the next session, or immediately after `/reload-plugins`):
+
+```sh
+git clone https://github.com/anbangz/forge ~/code/forge
+claude plugin marketplace add ~/code/forge
+claude plugin install forge@forge-local
+```
 
 **OpenCode** (symlinks the skills and commands into `~/.config/opencode/`):
 
