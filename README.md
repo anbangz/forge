@@ -44,6 +44,31 @@ claude plugin install forge@forge-local
 ./install.sh
 ```
 
+## Upgrade
+
+**Claude Code, installed from GitHub** — refresh the marketplace, update the
+plugin, then restart Claude Code (updates apply to new sessions):
+
+```sh
+claude plugin marketplace update forge-local
+claude plugin update forge@forge-local
+```
+
+Updates are keyed on `version` in `.claude-plugin/plugin.json`, so a release
+bumps it. If `plugin update` says forge is already current but you know `main`
+moved, reinstall:
+`claude plugin uninstall forge@forge-local && claude plugin install forge@forge-local`.
+
+**Claude Code, installed from a local clone** — pull; the plugin loads in place,
+so changes apply at the next session or after `/reload-plugins`:
+
+```sh
+git -C ~/code/forge pull
+```
+
+**OpenCode** — pull the clone; the symlinks point into it. Re-run
+`./install.sh` only if a release adds a skill or command.
+
 ## Usage
 
 | Command | Does |

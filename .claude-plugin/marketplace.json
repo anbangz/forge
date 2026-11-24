@@ -1,6 +1,6 @@
 {
   "name": "forge-local",
-  "description": "forge: a lightweight design → test-contract → build → review workflow for Claude Code and OpenCode",
+  "description": "forge: a lightweight design → requirements → test-driven build → review workflow for Claude Code and OpenCode",
   "owner": { "name": "Anbang Zhang" },
   "plugins": [ { "name": "forge", "source": "./" } ]
 }
