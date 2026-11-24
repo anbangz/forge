@@ -1,5 +1,5 @@
 # <Title>
-**Class:** · **Status:** agreed | implemented · **Progress:** agreed | cases approved | tests red | implemented | verified | reviewed · **Worktree:** <path> (<branch>) · **Date:**
+**Class:** · **Status:** agreed | implemented · **Progress:** agreed | requirements verified | tests red | implemented | verified | reviewed · **Worktree:** <path> (<branch>) · **Date:**
 
 ## Goal
 
@@ -18,7 +18,8 @@ unmarked = existing. Side paths, such as an error return, get a `│` branch wit
 a short label.)
 
 ## Interfaces      (signatures/types/endpoints with file paths)
-## Decisions       (one line each with the alternative rejected; 🚪 one-way doors first, untagged = two-way)
-## Test cases      (given / when / then)
+## Decisions       (one line each with the alternative rejected; `[one-way]` doors first, each with why it's one-way: who depends on it and what reversing it would take; untagged = two-way)
+## Requirements    (R1, R2, …: key functional behavior in the caller's terms, one line each; verified by the user)
+## Acceptance tests (test names, each tagged with the Rn it holds; inner TDD tests aren't listed)
 ## <Conditional sections, only when triggered>
 ## As built        (filled at handoff: divergences and why)

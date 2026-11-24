@@ -45,6 +45,6 @@ compatibility with each, and choose a versioning or migration approach.
 No separate stage; add the section when it applies:
 
 - **Data migration** — persisted data changes shape: the migration, its
-  rollback, and a test case against old-shape data.
+  rollback, and a requirement (with its test) that old-shape data still works.
 - **Ops readiness** — new endpoints or background jobs: logging, metrics,
   feature flags, and failure modes.

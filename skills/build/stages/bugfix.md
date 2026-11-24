@@ -44,6 +44,6 @@ confirms, the repro test is the only file written.
 ## After a yes
 
 Read [implement.md](implement.md) now — the approved fix stands in for the
-design, and the repro test is the first failing test — then
-[verify.md](verify.md); run the review with class=bugfix, then read
-[handoff.md](handoff.md) now.
+design, and the repro test is the first failing test. Then continue the bug fix
+path in the build skill: the review panel starts, [verify.md](verify.md) runs
+alongside it, then the fix loop and [handoff.md](handoff.md).

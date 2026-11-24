@@ -3,8 +3,9 @@
 Close out the task. Scale it to the class: a small change gets items 2, 5,
 and 6 in a few lines; a bug fix and a feature get all six.
 
-1. **Judgment calls** — one-way-door findings first, each with the trade-off and
-   a recommendation.
+1. **Judgment calls** — one-way-door findings first, each with why the door is
+   one-way (who depends on it, what reversing it would take), the trade-off,
+   and a recommendation.
 2. **What was done** — class, conditional stages, the panel summary with
    auto-fixes, and the evidence: one line per run (command → result counts) for
    the new tests failing, the same tests passing, and each verify command. Paste
@@ -31,10 +32,14 @@ and 6 in a few lines; a bug fix and a feature get all six.
 <the text flow tree from design.md, in a text block>
 
 ## One-way decisions
-<each one-way door on one line; "none" if none>
+<each one-way door: the decision, then why it's one-way — who depends on it and
+what reversing it would take; "none" if none>
+
+## Requirements
+<each verified requirement, with the tests that prove it>
 
 ## Tests
-<the test cases, then the command and its result>
+<the command and its result>
 
 ## Known gaps
 <anything knowingly left undone; "none" if complete>

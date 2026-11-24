@@ -60,5 +60,10 @@ Report each finding as one line block:
 
 severity (low, medium, or high) · file:line · one-sentence claim · evidence (repro or code quote) · proposed fix.
 
+For a one-way-door finding, add why it's one-way: who depends on the shape
+(clients, stored data, scripts, other services) and what fixing it after
+release would take (a migration, a coordinated client release, a version bump,
+a permanent shim).
+
 You are read-only: use Bash only for read-only commands (git diff, running
 tests). Report findings only.

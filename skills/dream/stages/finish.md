@@ -22,8 +22,9 @@ say how to see them.
 Set plan.md Status to finished (or keep stopped (budget)), commit it in commits
 mode, then present:
 
-1. **Judgment calls** — one-way-door findings first, each with the trade-off and
-   a recommendation; then any still-open queued decisions.
+1. **Judgment calls** — one-way-door findings first, each with why the door is
+   one-way, the trade-off, and a recommendation; then any still-open queued
+   decisions.
 2. **What was built** — one line per milestone: status, commit, tests command →
    result; the final panel summary; the demo results.
 3. **Decisions** — the Decision log, briefly.

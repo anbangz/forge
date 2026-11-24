@@ -18,10 +18,10 @@ worktree every write goes to.
 
 The task text may carry options:
 
-- `--auto` — autopilot. The design, test-case, root-cause, and quick-yes stops
-  are announced and passed, not waited on. A stop still waits when the design
-  has a 🚪 one-way door or an open decision, when a test conflicts with the
-  design, or when a loop runs out (Rule 5).
+- `--auto` — autopilot. The design, requirements, root-cause, and quick-yes
+  stops are announced and passed, not waited on. A stop still waits when the
+  design has a one-way door or an open decision, when a requirement or test
+  conflicts with the design, or when a loop runs out (Rule 5).
 - `resume [path]` — continue an earlier feature run from its design.md (the
   path given, or the newest under the designs directory with Status agreed):
   enter the worktree it names and pick up after its Progress step.
@@ -30,9 +30,9 @@ The task text may carry options:
 
 | Class | Path |
 |---|---|
-| Feature | Design → conditional stages → ⏸ design → test cases → ⏸ cases → tests → implement → verify → full panel → handoff |
+| Feature | Design → conditional stages → ⏸ design → requirements → ⏸ requirements → acceptance tests → implement test-driven → verify → full panel → handoff |
 | Bug fix | Reproduce with a failing test → root cause → ⏸ root cause + fix → implement → verify → correctness + security → handoff |
-| Small change | Few-line design in chat → ⏸ quick yes → implement (with a test if the behavior changes) → verify → simplicity → handoff |
+| Small change | Few-line design in chat → ⏸ quick yes → implement (test-first if the behavior changes) → verify → simplicity → handoff |
 
 The flow waits for the user at the ⏸ stops and nowhere else, apart from the UI
 prototype offer.
@@ -46,21 +46,24 @@ At each step, read the stage file named and follow it.
 1. Read [stages/design.md](stages/design.md) now, and
    [stages/conditional.md](stages/conditional.md) for the stages whose trigger
    fires. ⏸ Stop at design agreement.
-2. Read [stages/tests.md](stages/tests.md) now. ⏸ Stop for approval of the
-   given/when/then cases, then write the tests and see them fail.
-3. Read [stages/implement.md](stages/implement.md) now, then
-   [stages/verify.md](stages/verify.md).
-4. Run the review below with class=feature, then read
-   [stages/handoff.md](stages/handoff.md) now.
+2. Read [stages/tests.md](stages/tests.md) now. ⏸ Stop for verification of the
+   key functional requirements, then write an acceptance test per requirement
+   and see them fail.
+3. Read [stages/implement.md](stages/implement.md) now. Then start the review
+   below with class=feature and, while the panel runs, read
+   [stages/verify.md](stages/verify.md) now and verify.
+4. Run the fix loop below, then read [stages/handoff.md](stages/handoff.md)
+   now.
 
 ### Bug fix
 
 1. Read [stages/bugfix.md](stages/bugfix.md) now: reproduce with a failing test,
    find the root cause, and ⏸ stop to confirm the cause and the fix.
-2. Read [stages/implement.md](stages/implement.md) now, then
-   [stages/verify.md](stages/verify.md).
-3. Run the review below with class=bugfix, then read
-   [stages/handoff.md](stages/handoff.md) now.
+2. Read [stages/implement.md](stages/implement.md) now. Then start the review
+   below with class=bugfix and, while the panel runs, read
+   [stages/verify.md](stages/verify.md) now and verify.
+3. Run the fix loop below, then read [stages/handoff.md](stages/handoff.md)
+   now.
 
 ### Small change
 
@@ -69,8 +72,8 @@ At each step, read the stage file named and follow it.
 2. Present the design in chat in a few lines — the file and symbols and what
    changes, e.g. "notes/service.py: PAGE_SIZE 20 → 50" — and ⏸ stop for a quick
    yes. Nothing is edited and no commands run before it.
-3. After the yes: create the worktree, implement the smallest change that fits,
-   with a test if the behavior changes.
+3. After the yes: create the worktree, implement the smallest change that fits;
+   if the behavior changes, write the failing test first.
 4. Verify with the repo's test, lint, and typecheck commands against a run from
    before the change.
 5. Run the review below with class=small, then read
@@ -82,8 +85,12 @@ At each step, read the stage file named and follow it.
    worktree in one line each, then continue unless the user objects. The
    optional UI prototype is the exception: it is offered only when the layout is
    an open question, and runs only on the user's yes.
-2. **The tests are the contract.** After test-case approval, implementation never
-   changes a test's assertions. If a test looks wrong, stop and tell the user.
+2. **The requirements are the contract; acceptance tests enforce it.** Every
+   verified requirement gets an acceptance test that fails before the change,
+   and implementation never changes their assertions — if one looks wrong, stop
+   and tell the user. Everything else is built test-driven: further tests need
+   not map to a requirement, and are yours to add, reshape, or drop, but never
+   to get a failure out of the way.
 3. **Upgrades go one way.** A small change or bug fix that turns out to alter a
    public contract — an API, schema, event, or interface others consume — steps
    up to the feature path and says why. Nothing steps down mid-task.
@@ -104,15 +111,15 @@ At each step, read the stage file named and follow it.
    labelled "(Recommended)", 2–4 options each with its trade-off, up to 4
    questions per call. Don't add an "other" option; the tool provides one. The
    user may see only the dialog, so each question names what it's about. The
-   full content (the design, the root cause, the cases) goes in your message
-   first. Where the tool isn't available, ask the same in plain text.
+   full content (the design, the root cause, the requirements) goes in your
+   message first. Where the tool isn't available, ask the same in plain text.
 
 ## Progress
 
-A feature run keeps the Progress line of design.md current — agreed, cases
-approved, tests red, implemented, verified, reviewed — so `resume` can pick it
-up after an interruption. Bug fixes and small changes have no design.md and
-restart instead.
+A feature run keeps the Progress line of design.md current — agreed,
+requirements verified, tests red, implemented, verified, reviewed — so `resume`
+can pick it up after an interruption. Bug fixes and small changes have no
+design.md and restart instead.
 
 ## Review
 
@@ -120,7 +127,13 @@ When the path reaches review, read [../review/SKILL.md](../review/SKILL.md) now
 and run it in build mode with class=<feature|bugfix|small> and the design.md
 path if one exists. It returns findings under "## Judgment calls" and "## Clear".
 
-Fix loop: fix the clear findings, re-run tests and verification, then re-run
-only the personas that had findings, on the fix diff. At most 2 rounds; anything
-left becomes a judgment call. Judgment calls are never auto-fixed — they go to
-the handoff.
+For a feature or bug fix, start the panel as soon as implementation is done
+and verify while it runs: the panel reviews the diff as implemented, and verify
+needs nothing from it. Anything verify changes joins the fix loop's first round
+as part of the fix diff.
+
+Fix loop: fix the clear findings, then re-run tests and verification. Re-run a
+persona on the fix diff only when a fix addressed one of its high-severity or
+one-way-door findings, or went beyond the lines the finding cited; otherwise the
+passing run is the evidence. At most 2 rounds; anything left becomes a judgment
+call. Judgment calls are never auto-fixed — they go to the handoff.
