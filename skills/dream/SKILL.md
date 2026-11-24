@@ -34,7 +34,8 @@ contract), say so and suggest `/forge:build` instead, via AskUserQuestion.
 
 ```text
 explore ─▶ ⏸ direction ─▶ charter (+ mockups) ─▶ ⏸ charter
-   └─▶ run: wave of ready milestones ─▶ merge ─▶ integrate ─▶ next wave
+   └─▶ run: each milestone starts when its dependencies merge (up to the cap)
+          ─▶ check ─▶ merge + integrate, one at a time ─▶ unblocks dependents
           └─ blocked? ─▶ decision queue ─▶ ⏸ decisions (when nothing else can run)
    └─▶ finish: full panel ─▶ demo ─▶ handoff
 ```
@@ -49,8 +50,9 @@ explore ─▶ ⏸ direction ─▶ charter (+ mockups) ─▶ ⏸ charter
 
 The flow waits at ⏸ direction, ⏸ charter, and ⏸ decisions, and for the
 optional visual companion offer (made only when the screens are an open
-question, and run only on the user's yes). Nowhere else: in the run, a question goes to the decision
-queue and work continues on whatever doesn't depend on it.
+question, and run only on the user's yes). Nowhere else: in the run, a
+question goes to the decision queue and work continues on whatever doesn't
+depend on it.
 
 ## Rules
 
@@ -62,9 +64,10 @@ queue and work continues on whatever doesn't depend on it.
    milestone that doesn't depend on it keeps going.
 3. **Every milestone proves itself.** A milestone is done only with its
    acceptance tests passing, the suite and lint green against the baseline, and
-   an independent check agreeing. Each wave ends with an integration run on
-   the dream branch.
-4. **Budgets are hard.** Stop at the charter's budget (milestones, waves, or
-   time) and report; extending it is the user's call.
-5. **plan.md is the state.** Update it after every wave and every decision, so
+   an independent check agreeing. Every merge into the dream branch is
+   followed by an integration run there.
+4. **Budgets are hard.** Stop at the charter's budget (build attempts,
+   retries included) and report; extending it is the user's call.
+5. **plan.md is the state.** Update it after every merge, every run, and every
+   decision, so
    `status` and `resume` work after any interruption.

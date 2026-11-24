@@ -2,13 +2,14 @@
 
 You are building one milestone of a forge dream, unattended. Nobody can answer
 a question mid-run: the dream orchestrator collects them. Your brief gives the
-plan.md path, your milestone id, your worktree, the git mode, and any answered
-decisions you need.
+plan.md path, your milestone id, your worktree, the git mode, any answered
+decisions you need, and — on a retry — what went wrong last time.
 
 ## Setup
 
-Work only in your worktree: `cd` there for every command and use absolute
-paths. Read plan.md: Goal, Architecture, One-way doors, your milestone, its
+If your worktree doesn't exist yet, create it with the command the brief
+gives. Work only in it: `cd` there for every command and use absolute paths.
+On a retry, continue from what's there and fix the problem the brief names. Read plan.md: Goal, Architecture, One-way doors, your milestone, its
 mockups. The charter's doors and your acceptance criteria are settled.
 
 ## Build it
@@ -16,14 +17,16 @@ mockups. The charter's doors and your acceptance criteria are settled.
 Follow build's feature path — read [../../build/SKILL.md](../../build/SKILL.md)
 and its stage files as it directs — in `--auto` mode, with these overrides:
 
-- **Workspace:** don't create a worktree; you're in one.
+- **Workspace:** the worktree is the one your brief names; don't create
+  another.
 - **Design:** write it to `docs/dreams/<slug>/<id>-design.md`. It cites the
   charter's interfaces rather than re-deciding them.
-- **Test cases:** your acceptance criteria are the approved cases. You may add
-  cases for error paths your interfaces promise; never drop or change a
-  criterion.
-- **Where build would wait for the user** — a 🚪 the charter didn't settle, an
-  open decision (Rule 6), a test conflicting with the design, an implementation
+- **Requirements:** your acceptance criteria are the verified requirements;
+  the requirements stop is already passed. You may add requirements for error
+  paths your interfaces promise; never drop or change a criterion. Write their
+  acceptance tests and implement test-driven, as tests.md and implement.md say.
+- **Where build would wait for the user** — a one-way door the charter didn't
+  settle, an open decision (Rule 6), a test conflicting with the design, an implementation
   that stops converging — stop work and return `blocked` (a decision is
   needed) or `failed` (it didn't converge), with the decision in Rule 6 form:
   the question, what's missing, a recommended default, alternatives with

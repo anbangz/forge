@@ -23,13 +23,14 @@ proof-of-concept, screenshots) lives under `mktemp -d` outside the repo.
 
 - **Standalone** (`/forge:review`): run the panel and present the triaged report
   — judgment calls first, one-way doors at the top, then clear findings with
-  proposed fixes — and ask which to fix. Edit nothing: there's no approved test
-  contract guarding the fixes.
+  proposed fixes — and ask which to fix. Edit nothing: there are no verified
+  requirements or tests guarding the fixes.
 - **Called by build**: given `class=<feature|bugfix|small>` and the design.md
   path, return the triaged findings under exactly these two headings, and edit
   nothing — build runs the fix loop:
 
-  `## Judgment calls` — one-way-door findings first, each with the trade-off and
+  `## Judgment calls` — one-way-door findings first, each with why the door is
+  one-way (who depends on it, what reversing it would take), the trade-off, and
   a recommendation.
   `## Clear` — fixes that don't change agreed interfaces or flow.
 

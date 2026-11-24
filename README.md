@@ -4,9 +4,9 @@ forge is a lightweight personal workflow plugin for AI-assisted development, as
 three user-invoked skills that work in Claude Code and OpenCode:
 
 - **`/forge:build`** — one task: classify it, agree a one-page design that traces
-  how code flows through real abstractions, approve a list of given/when/then test
-  cases, implement test-first until they pass, verify with the repo's own
-  commands, then a review panel and a handoff.
+  how code flows through real abstractions, verify the key functional
+  requirements, implement test-driven until their acceptance tests pass, verify
+  with the repo's own commands, then a review panel and a handoff.
 - **`/forge:review`** — the review panel on the current diff, report only.
 - **`/forge:dream`** — an ambitious, multi-milestone effort: explore directions,
   agree one charter, then build milestone by milestone — independent milestones
@@ -77,8 +77,9 @@ touches your branch.
 
 `/forge:build` classifies the task and follows that class's path:
 
-- **Feature** — design → conditional stages → ⏸ design → test cases → ⏸ cases →
-  tests → implement → verify → full panel → handoff.
+- **Feature** — design → conditional stages → ⏸ design → requirements →
+  ⏸ requirements → acceptance tests → implement test-driven → verify → full
+  panel → handoff.
 - **Bug fix** — reproduce with a failing test → root cause → ⏸ root cause + fix →
   implement → verify → correctness + security → handoff.
 - **Small change** — a few-line design in chat → ⏸ quick yes → implement (with a
@@ -92,12 +93,18 @@ The stops:
 
 - **⏸ Design agreement** (feature) — goal, the traced flow as a plain-text call
   tree (readable in any terminal), interfaces as signatures, and decisions with
-  one-way doors marked 🚪 and listed first. Decisions the repo can't answer come
-  as open questions with a recommended default and alternatives. Nothing is
-  written before your yes.
-- **⏸ Test-case approval** (feature) — given / when / then cases, named the way
-  the tests will be. After this the cases are the contract: implementation never
-  changes their assertions.
+  one-way doors marked `[one-way]` and listed first, each saying why it's
+  one-way: who will depend on it and what undoing it would cost. Decisions the repo can't
+  answer come as open questions with a recommended default and alternatives.
+  Nothing is written before your yes.
+- **⏸ Requirements verification** (feature) — the key functional requirements,
+  numbered and in plain terms: what the feature must do, including the error
+  paths a caller would notice. You check the *what*; how it's tested is
+  forge's. It writes at least one acceptance test per requirement and sees them
+  fail, then implements test-driven (red → green → refactor), adding unit,
+  edge-case, and helper tests that need not map to a requirement. The
+  requirements are the contract: implementation never changes an acceptance
+  test's assertions.
 - **⏸ Root cause + fix** (bug fix) — file:line of the fault with evidence, the
   failing repro, and the smallest fix.
 - **⏸ Quick yes** (small change) — e.g. "notes/service.py: PAGE_SIZE 20 → 50".
@@ -136,31 +143,36 @@ large refactor:
 
 ```text
 explore ─▶ ⏸ direction ─▶ charter (+ mockups) ─▶ ⏸ charter
-   └─▶ run: wave of ready milestones ─▶ merge ─▶ integrate ─▶ next wave
+   └─▶ run: each milestone starts when its dependencies merge (up to the cap)
+          ─▶ check ─▶ merge + integrate, one at a time ─▶ unblocks dependents
           └─ blocked? ─▶ decision queue ─▶ ⏸ decisions (when nothing else can run)
    └─▶ finish: full panel ─▶ demo ─▶ handoff
 ```
 
 - **Explore** — 2–3 genuinely different directions, each with its riskiest
-  unknown settled by a quick throwaway spike; you pick one.
+  unknown settled by a quick throwaway spike (the spikes run in parallel); you
+  pick one.
 - **Charter** — goal, non-goals, a text architecture diagram, every one-way door
-  settled, milestones sized to one build each with dependencies and
-  given/when/then acceptance criteria, waves, definition of done, budget, and git
-  mode. If the dream's key screens are still open, forge may suggest basic
-  mockups in the visual companion — optional, and only on your yes. This is the
-  one deep alignment point.
-- **Run** — each wave's ready milestones run as subagents, each in its own
-  worktree, through a dynamic workflow (`skills/dream/workflow/wave.js`), up to
-  3 at once; an independent agent checks each one before it is merged.
-  Milestones run build's feature path on autopilot; anything that would need you
-  becomes a queued decision, and other milestones keep going. Each wave ends
-  with an integration run.
+  settled, milestones sized to one build each with dependencies and acceptance
+  criteria as key functional requirements, the critical path, definition of
+  done, a budget of build attempts, and git mode. If the dream's key screens are
+  still open, forge may suggest basic mockups in the visual companion —
+  optional, and only on your yes. This is the one deep alignment point.
+- **Run** — no waves: each milestone starts as a subagent in its own worktree
+  the moment its dependencies are merged, through a dynamic workflow
+  (`skills/dream/workflow/run.js`), up to 3 at once, so a slow milestone holds
+  up only what depends on it. An independent agent checks each one; merges go
+  one at a time, each followed by an integration run, and a conflict is
+  resolved in place before anything is rebuilt. A failure retries once,
+  immediately. Milestones run build's feature path on autopilot; anything that
+  would need you becomes a queued decision, and other milestones keep going.
 - **Finish** — the full panel on the whole dream diff, a demo of the definition
   of done, and a handoff with a PR description.
 
 State lives in `docs/dreams/<slug>/plan.md` inside the dream's worktree, so
-`status` and `resume` work across sessions. Without the Workflow tool (OpenCode),
-milestones run one at a time.
+`status` and `resume` work across sessions. Without the Workflow tool
+(OpenCode), forge schedules the same way by hand with parallel background
+subagents where the host supports them.
 
 ### The visual companion
 
@@ -191,34 +203,6 @@ panel: always security
 dream-parallel: 2
 ```
 
-## Running the evals
-
-Six cases in `evals/`: the outcome case (`build-outcome`, judged on the final code
-and tests), the three stop checks (`build-feature-gate`, `build-small`,
-`build-bugfix`), `review-auth`, and `dream-gate`. From the repo root:
-
-```sh
-scripts/run-evals.sh --runs 3 --json evals/results/full-suite.json
-```
-
-Every run includes the no-plugin baseline (`claude plugin eval`'s default
-`--ablation with-without`), so the report shows forge's score delta over plain
-Claude. Graders marked `arm: with-only` (the stops, no early writes) show whether
-forge fired but don't count toward that delta; the outcome and review-finding
-graders count for both arms. Use the delta when deciding whether a piece of
-forge earns its place: delete it, re-run, keep it only if the score drops.
-
-`scripts/run-evals.sh` is machine-specific: it strips `~/.asdf` from `PATH` (the
-eval sandbox can't read asdf's shims), puts the Command Line Tools' real `git`
-ahead of macOS's `xcrun` shim (which can't write its cache in the sandbox, and
-forge needs git for its worktree), unsets the Fireworks-routing env vars so
-the run uses the claude.ai login, pins `KUBECONFIG` to a throwaway file, and
-grants the tools the flow needs. `--tag`, `--case`, `--runs`, and `--model` pass
-through. Results land under `evals/results/` (gitignored); a case passes at 1.0.
-
-Don't word the skills to suit a grader; when a grader and good wording disagree,
-loosen the grader.
-
 ## Editing
 
 Edit the skills in place — no reinstall step. Claude Code picks changes up at the
@@ -229,13 +213,9 @@ Size budgets, enforced by hand: each `SKILL.md` ≤ 150 lines, each stage file �
 
 ## Known limitations
 
-1. **Trace-scoped LLM graders see a truncated trace** — the first and last 12
-   messages of a run.
-2. **Classification variance on cold starts.** A cold start occasionally picks
+1. **Classification variance on cold starts.** A cold start occasionally picks
    the wrong class; announce-and-continue means you can catch it.
-3. **Dream is uneval'd past the charter.** `dream-gate` covers the early stops;
-   the run, merge, and decision-queue paths are verified by hand only.
-4. **OpenCode** — see below.
+2. **OpenCode** — see below.
 
 ## OpenCode notes
 
@@ -246,7 +226,8 @@ tool call; skills load stage and agent files by relative link.
 
 Differences from Claude Code: there's no AskUserQuestion, so choices are asked
 in plain text; no plugin agents, so the panel uses generic subagents told to read
-`agents/<persona>.md`; no Workflow tool, so dream milestones run serially; and
+`agents/<persona>.md`; no Workflow tool, so dream schedules milestones by hand,
+in parallel only where subagents can run in the background; and
 `disable-model-invocation` doesn't apply — the skills are reachable only through
 the commands. The v1 end-to-end parity check was blocked by the model provider
 (`UnknownError` from the configured provider with no forge involved) and still
