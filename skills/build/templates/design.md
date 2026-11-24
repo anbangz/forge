@@ -1,10 +1,24 @@
 # <Title>
-**Class:** · **Status:** agreed | implemented · **Date:**
+**Class:** · **Status:** agreed | implemented · **Progress:** agreed | cases approved | tests red | implemented | verified | reviewed · **Worktree:** <path> (<branch>) · **Date:**
 
 ## Goal
-## Flow            (Mermaid; existing code marks new/changed nodes)
+
+## Flow
+
+```text
+handle(request) [action=list]          notes/api.py
+└─ NoteService.list(user, page, tag)   notes/service.py    * changed
+   ├─ InMemoryNoteRepo.list_by_owner   notes/repo.py
+   └─ filter_by_tag(notes, tag)        notes/service.py    + new
+```
+
+(Plain text, readable in a terminal, ≤ 80 columns. One node per line —
+`Symbol(args)` then its file; `└─`/`├─` for calls; `+` new, `*` changed,
+unmarked = existing. Side paths, such as an error return, get a `│` branch with
+a short label.)
+
 ## Interfaces      (signatures/types/endpoints with file paths)
-## Decisions       (one line each with alternatives rejected; 🚪 one-way doors first, untagged = two-way)
+## Decisions       (one line each with the alternative rejected; 🚪 one-way doors first, untagged = two-way)
 ## Test cases      (given / when / then)
 ## <Conditional sections, only when triggered>
 ## As built        (filled at handoff: divergences and why)

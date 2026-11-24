@@ -1,6 +1,6 @@
 {
   "name": "forge",
-  "description": "Light design → test-contract → implement → review workflow",
-  "version": "0.1.0",
+  "description": "Light design → test-contract → implement → review workflow, plus /forge:dream for multi-milestone efforts",
+  "version": "0.2.0",
   "author": { "name": "Anbang Zhang" }
 }

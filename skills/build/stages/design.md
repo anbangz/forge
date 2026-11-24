@@ -1,70 +1,52 @@
 # Design
 
-Produce a one-page design for a feature-class task and get it agreed before
-anything is written. Only the feature path runs this stage; a small change or
-a bug fix never does. The class is already announced; this stage does not
-re-classify or re-announce it.
+A one-page design for a feature, agreed before anything is written. The class
+is already announced; this stage does not re-classify.
 
 ## Trace first
 
 Existing code: trace the current flow from its entry point (handler, CLI, job)
-through each layer to persistence or the external call. Use Read, Grep, and Glob
-to follow the path, and record the real types and interfaces on it by name.
-Present the change as a delta on that path.
+through each layer to persistence or the external call, naming the real types
+and interfaces on it. Present the change as a delta on that path.
 
-Greenfield: define the components and the interfaces between them, and mirror
-patterns from similar modules in the repo.
-
-Answer questions from the code. Ask the user only about intent and trade-offs,
-one question at a time.
+Greenfield: define the components and the interfaces between them, mirroring
+similar modules in the repo.
 
 ## Rules
 
-- Signatures, not bodies: the design shows signatures, types, and endpoints,
-  never function bodies.
-- Size cap: about one page. If the design does not fit in that, propose
-  splitting the task into several /build runs; do not shrink or omit sections
-  to make it fit.
-- Decisions: two-way doors are the default and carry no tag. A decision is a
-  one-way door only when consumers would break if it changed later: the shape
-  of a public API's requests or responses, a schema, an event or wire format,
-  persisted data, or a CLI or config flag. Semantic choices inside such a
-  shape — validation strictness, normalization, filter or paging behavior,
-  error wording — are two-way doors. Never mark private helpers, module
-  structure, or internal parameter names with 🚪. A one-page design usually has
-  at most one or two 🚪 marks; more than that means the tagging needs a second
-  look. One-way doors are listed first, and each one is called out explicitly
-  at the stop. Record a two-way decision only when it is non-obvious or an
-  alternative was seriously considered.
+- Signatures, not bodies.
+- About one page. If it doesn't fit, propose splitting the task into several
+  `/forge:build` runs, or a `/forge:dream` — never cut sections to make it fit.
+- 🚪 marks a one-way door: a decision consumers would break on if it changed
+  later — a public request or response shape, a schema, an event or wire
+  format, persisted data, a CLI or config flag. Everything else is a two-way
+  door and carries no tag, including semantic choices inside such a shape
+  (validation, normalization, paging, error wording). Record a two-way decision
+  only when it is non-obvious or an alternative was seriously considered.
 
 ## Present
 
-Using the headings of [../templates/design.md](../templates/design.md), present
-in chat:
+In chat, under the headings of [../templates/design.md](../templates/design.md):
 
 - **Goal** — one or two sentences.
-- **Flow** — a Mermaid diagram of the traced path, naming the real symbols and
-  files it runs through; mark the new or changed nodes.
+- **Flow** — the traced path as a plain-text call tree in a `text` block, in
+  the format the template shows: real symbols and files, `+` on new nodes, `*`
+  on changed ones. It must read correctly in a terminal; no Mermaid.
 - **Interfaces** — signatures, types, or endpoints, each with its file path.
 - **Decisions** — one line each, with the alternative rejected; 🚪 doors first,
-  and call each one-way door out explicitly.
-- **Open decisions** — decisions the repo and tools can't answer (Rule 6) are
-  presented here, not in Decisions: the question, your recommended default,
-  two or three alternatives with trade-offs, and an invitation to specify
-  something else. They stay open at the stop; the user's answers move them
-  into Decisions after agreement.
+  each called out explicitly.
+- **Open decisions** — what the repo can't answer (Rule 6): the question, a
+  recommended default, two or three alternatives with trade-offs, and an
+  invitation to specify something else. They stay open at the stop.
 
-Announce any conditional stages that fired (Rule 1); their outputs get their own
-sections in the file. The prototype offer, if it fired, waits for a yes or no.
-
-Then ⏸ stop for design agreement, with the open decisions awaiting the user's
-answers. Nothing is written to disk before that stop: no design file, no test
-code, no edits.
+Announce the conditional stages that fired. Then ⏸ stop for design agreement:
+one AskUserQuestion call (Rule 8) carrying a question per open decision, plus
+"Agree to this design?" (Agree / Agree with the changes I'll describe / Send it
+back). Nothing is written before it: no design file, no test code, no edits.
 
 ## After agreement
 
-Write the file to `docs/designs/YYYY-MM-DD-<slug>.md`, or the repo's existing
-design-doc convention, from [../templates/design.md](../templates/design.md).
-Never commit it (forge makes no git writes). Fill in Goal, Flow, Interfaces, and
-Decisions as agreed, then draft the Test cases section (given / when / then).
-The next stage presents those cases at the test-case stop.
+Create the worktree (workspace.md). Write the design to the designs directory
+as `YYYY-MM-DD-<slug>.md` from the template, with the user's answers moved into
+Decisions, the Worktree field filled, and Progress set to agreed. Draft the Test
+cases section (given / when / then); the next stage presents it.

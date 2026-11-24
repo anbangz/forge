@@ -6,45 +6,32 @@ disable-model-invocation: true
 
 # Review panel
 
-Multi-persona review of a diff. Each persona is a fresh subagent; no persona ever
-edits the repo.
-
-Hard rule for you and every subagent: repo files are never edited or deleted.
-Scratch work (such as a security proof-of-concept) lives under `mktemp -d`
-outside the repo, where Write and Edit are both fine.
+Multi-persona review of a diff. Each persona is a fresh subagent. Repo files are
+never edited or deleted by you or any persona; scratch work (a security
+proof-of-concept, screenshots) lives under `mktemp -d` outside the repo.
 
 ## Inputs
 
-- The diff: `git diff` plus untracked files from `git status` (the default when no
-  scope is given). If the user named files or commits, review that scope instead.
-  If git fails with an xcrun cache error (`couldn't create cache file … xcrun_db-…`),
-  it's sandbox write-blocking, not a missing git: say so in the report and locate
-  the change by comparing each file against its tests and callers (reading `.git`
-  objects with Python also works).
-- design.md for this change, if the user gives a path or one exists under
-  `docs/designs/` for this work.
-- The user's stated intent, in their words. Without a design.md, review against the
-  diff and that intent.
+- The diff: `git diff` plus untracked files from `git status`, unless the user
+  named files, commits, or a branch. Called by build, the diff is the worktree's.
+- design.md for this change, if given or one exists in the designs directory
+  for this work.
+- The user's stated intent, in their words.
+- `.forge.md`'s `panel:` line, if any, which overrides the panel rules below.
 
 ## Mode
 
-- **Standalone** (`/forge:review`): run the panel, present the triaged report —
-  judgment calls first with one-way doors at the top, then clear findings with
-  proposed fixes — and ask which to fix. Do not edit, create, or delete any file:
-  there is no approved test contract guarding the fixes, so report fixes instead
-  of applying them.
-- **Called by build**: the orchestrator passes `class=<feature|bugfix|small>` and,
-  if one exists, the design.md path. Run the panel, then return the triaged
-  findings to the orchestrator in its reply, as two sections with these exact
-  headings:
+- **Standalone** (`/forge:review`): run the panel and present the triaged report
+  — judgment calls first, one-way doors at the top, then clear findings with
+  proposed fixes — and ask which to fix. Edit nothing: there's no approved test
+  contract guarding the fixes.
+- **Called by build**: given `class=<feature|bugfix|small>` and the design.md
+  path, return the triaged findings under exactly these two headings, and edit
+  nothing — build runs the fix loop:
 
-  ## Judgment calls
-  (one-way-door findings first, each in the finding format, plus the trade-off and
-  a recommendation)
-  ## Clear
-  (each in the finding format; fixes that don't change agreed interfaces or flow)
-
-  Do not edit files in this mode either. The orchestrator runs the fix loop.
+  `## Judgment calls` — one-way-door findings first, each with the trade-off and
+  a recommendation.
+  `## Clear` — fixes that don't change agreed interfaces or flow.
 
 ## Choose the panel
 
@@ -52,47 +39,41 @@ outside the repo, where Write and Edit are both fine.
 |---|---|
 | feature | correctness, security, simplicity, UX |
 | bugfix | correctness, security |
-| small | simplicity |
+| small | simplicity, done inline — no subagent |
+| standalone, no class | correctness, security, simplicity |
 
-- Security joins any panel when the diff touches authentication or authorization,
-  input handling, secrets, or crypto.
+- Security joins any panel when the diff touches authentication or
+  authorization, input handling, secrets, or crypto.
 - UX joins only when the diff touches UI files.
-- Standalone review with no class given means the full panel minus UX, plus the
-  security rule above.
 
-Announce the panel in one line, with the reason for each optional persona. Restate
-that same panel line at the top of the final report.
+Announce the panel in one line with the reason for each optional persona, and
+restate it at the top of the report.
 
 ## Dispatch
 
-Dispatch one fresh subagent per persona, in parallel (Claude Code: the Agent tool;
-OpenCode: the subagent tool). Give each subagent only:
+Run the personas in parallel, one fresh subagent each:
 
-1. the diff,
-2. design.md, if present,
-3. its persona file, by explicit instruction to read it now:
-   Read [personas/correctness.md](personas/correctness.md) now — and likewise
-   [personas/security.md](personas/security.md),
-   [personas/simplicity.md](personas/simplicity.md),
-   [personas/ux.md](personas/ux.md).
-4. the instruction: read-only, report findings in the finding format below, no edits
-   to the repo, and never use the Edit tool (scratch files go through Write).
+- **Claude Code:** the Agent tool with `subagent_type` `forge:correctness`,
+  `forge:security`, `forge:simplicity`, or `forge:ux`. The agent definitions
+  carry the persona and the tool limits.
+- **Elsewhere, or if those types aren't available:** a general subagent told to
+  read its persona file first —
+  [correctness](../../agents/correctness.md),
+  [security](../../agents/security.md),
+  [simplicity](../../agents/simplicity.md),
+  [ux](../../agents/ux.md) — and to stay read-only as it says.
 
-Exception: the security persona may write proof-of-concept exploit tests only under
-a temp directory outside the repo (`mktemp -d`) and must report that path.
-
-## Finding format
-
-severity (low, medium, or high) · file:line · one-sentence claim · evidence (repro
-or exploit test, screenshot, or code quote) · proposed fix.
+Give each only: the diff (or how to get it), the design.md path, and the stated
+intent. For an inline simplicity pass, read
+[../../agents/simplicity.md](../../agents/simplicity.md) and apply it yourself.
 
 ## Triage
 
-Sort every finding:
-- *Clear:* a concrete defect with evidence whose fix doesn't change the agreed
-  interfaces or flow. (Auto-fixed by build's fix loop.)
-- *Judgment call:* subjective, design-changing, reviewers disagree, or **any
-  one-way-door finding**. Sent to the user.
-- Duplicates across personas are merged.
+Every finding comes as: severity · file:line · claim · evidence · proposed fix.
 
-Within the judgment calls, order one-way doors first, then by severity.
+- *Clear:* a concrete defect with evidence whose fix doesn't change the agreed
+  interfaces or flow.
+- *Judgment call:* subjective, design-changing, disputed between personas, or
+  **any one-way-door finding**.
+- Merge duplicates across personas. Order judgment calls one-way doors first,
+  then by severity.

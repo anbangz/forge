@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Usage: make-repo.sh <variant>
-# Variants: base | bug | auth-diff | contract-diff | dep-diff
+# Variants: base | bug | auth-diff
 # Builds a small notes service in the current directory and commits a baseline.
-# *-diff variants then leave an uncommitted change for /forge:review.
+# auth-diff then leaves an uncommitted change for /forge:review.
 set -euo pipefail
 variant="${1:-base}"
 mkdir -p notes tests
@@ -151,7 +151,7 @@ case "$variant" in
   auth-diff)
     # Client-controlled admin flag bypasses the ownership check.
     python3 - <<'EOF'
-import re, pathlib
+import pathlib
 p = pathlib.Path("notes/api.py")
 s = p.read_text()
 s = s.replace(
@@ -162,25 +162,6 @@ s = s.replace(
     '                return {"status": 204, "body": None}\n'
     '            return {"status": 403, "body": {"error": "forbidden"}}\n'
     '        if action == "list":')
-p.write_text(s)
-EOF
-    ;;
-  contract-diff)
-    # Renames public response fields: notes -> items, id -> note_id.
-    sed -i.bak 's/{"notes": service.list/{"items": service.list/' notes/api.py
-    sed -i.bak 's/note = {"id": self._next_id/note = {"note_id": self._next_id/' notes/repo.py
-    sed -i.bak 's/key=lambda n: n\["id"\]/key=lambda n: n["note_id"]/' notes/service.py
-    rm notes/*.bak
-    ;;
-  dep-diff)
-    # Adds a third-party dependency where the stdlib suffices.
-    printf 'python-dateutil==2.9.0\n' > requirements.txt
-    python3 - <<'EOF'
-import pathlib
-p = pathlib.Path("notes/repo.py")
-s = p.read_text()
-s = "from datetime import datetime\n\nfrom dateutil import tz\n\n\n" + s
-s = s.replace('"text": text}', '"text": text, "created_at": datetime.now(tz.tzutc()).isoformat()}')
 p.write_text(s)
 EOF
     ;;

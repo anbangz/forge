@@ -1,5 +1,1 @@
 /results/
-
-# eval-run byproducts: children's session transcripts staged next to
-# history.jsonl, named after the resumed session id (a uuid)
-/*/[0-9a-f][0-9a-f][0-9a-f][0-9a-f]*
