@@ -1,65 +1,46 @@
-# forge v2 backlog
+# forge backlog
 
-Deferred findings from the 2026-11 build (all wording-level; controller triage
-2026-11-22: none block real use). Plus v2 feature candidates.
+v2 (2026-11-23) closed most of the v1 deferred minors. What's left, plus
+candidates for v3.
 
-## Deferred minors (from task reviews)
+## Resolved in v2
 
-1. `marketplace.json` lacks `description` — `claude plugin validate` warns.
-2. `install.sh` `ln -sfn` nests the symlink if the target pre-exists as a real
-   directory. Fresh machines unaffected.
-3. `evals/_shared/make-repo.sh` auth-diff block: unused `import re`. Also,
-   `notes/api.py`'s docstring doesn't mention `admin_delete` (intentional — it's
-   the planted backdoor).
-4. Finding-format wording: `review/SKILL.md` adds a severity parenthetical and
-   each persona tailors the evidence parenthetical, so the four files don't share
-   one format string.
-5. Standalone "never edit" wording vs the security persona's PoC exception —
-   context resolves it; a path-scoped grader (R12) now guards the real rule.
-6. The `## Judgment calls` / `## Clear` heading literals sit inside an indented
-   bullet in `review/SKILL.md`; quoting them would make them harder to miss.
-7. `build/SKILL.md`'s Stops list omits the spec diagram's 5th ⏸ (Handoff) while
-   saying "and nowhere else".
-8. `stages/handoff.md` item 3 adds "Skip this item if the task had no design.md"
-   beyond the spec's verbatim text (a correct addition).
-9. Ratchet message hard-codes "a public contract change, a one-way door" for
-   judge robustness — reads stilted to real users. Revisit after real use.
-10. Smoke RED never captured against the stub (reasoned sound; not evidenced).
-11. Announce instruction duplicated in Classify and Rule 1 of `build/SKILL.md`.
-12. `stages/conditional.md` cites Rule 3 where the small-path step-up is the
-    right authority.
-13. `stages/design.md`'s "at most one or two 🚪" could read as a quota; "keep
-    every door the definition marks" would close it.
-14. Two memory-dir attachments in `evals/build-tests-first/history.jsonl` embed
-    an old scratch-path slug.
-15. One approved tests-first case (list without tag) passes at stub stage and
-    can never RED.
-16. Stop-condition asymmetry: `verify.md` "denied twice" vs
-    `tests.md`/`implement.md` "retry once".
-17. `evals/build-bugfix/graders/no-service-edit.md` carries body text beyond the
-    brief's frontmatter-only block (house style, inert).
-18. Bug-fix escalation trigger "a signature" is broader than the contract-change
-    guard's "public contract".
-19. README eval commands don't say "from the repo root".
+v1 deferred minors 1 (marketplace description), 2 (install.sh nesting), 3 (unused
+import; the dep/contract fixtures are gone), 4 (one finding format across the
+agents), 6 (heading literals), 7 (Stops list), 9 (stilted step-up phrasing,
+removed), 11 (duplicate announce), 12 (Rule 3 citation), 13 ("one or two 🚪"
+quota wording), 14/15 (history-based cases removed), 16 (retry asymmetry,
+removed), 18 (bug-fix escalation now cites the public-contract rule), 19 (README
+says "from the repo root"). The v2 candidate "native read-only reviewer agents"
+is done. "Untag judge-robustness phrasings" is done.
 
-## Known limitations (documented in README, not fixable here)
+## Open
 
-- Eval-sandbox `git diff` fails (xcrun cache write denied); skills fall back to
-  file reads. TMPDIR overrides don't help (shim uses DARWIN_USER_TEMP_DIR).
-- Trace-scoped LLM graders see only the first 12 + last 12 messages of a run.
-- Cold-start classification variance (feature vs small) — a rare flake source.
-- OpenCode end-to-end parity unverified: provider (gpt-5.5 / grove-openai) failed
-  the no-forge baseline in T1 and T8. Re-run `scripts/…`/README checks when it
-  recovers: base fixture → `/forge-build` small change; auth-diff fixture →
-  `/forge-review`.
+- Run the trimmed eval suite with the baseline arm and record the deltas; use
+  them to decide the next cuts (e.g. is the conditional-stage file earning its
+  place?).
+- Dream has no eval past the charter. Candidate: a `dream-queue` case that
+  resumes a pre-written, approved plan.md in which M2 needs an unknowable
+  decision, and asserts that M1 completes while M2 is queued in Rule 6 form.
+- `evals/_shared/make-repo.sh`'s `notes/api.py` docstring doesn't mention
+  `admin_delete` (intentional — it's the planted backdoor).
+- OpenCode end-to-end parity is still unverified (the provider failed the
+  no-forge baseline). Re-run when it recovers: base fixture → `/forge-build`
+  small change; auth-diff fixture → `/forge-review`; a toy `/forge-dream`.
+- The `forge:ux` agent inherits all tools because the Playwright MCP tool names
+  depend on how Playwright is installed. Its read-only rule is prose only.
 
-## v2 candidates
+## Known limitations (documented in README)
 
-- Claude Code `Stop` hook: refuse to finish while the new tests fail (approach C).
-- Native read-only reviewer agents (Claude Code + OpenCode agent definitions).
-- OpenCode enforcement plugin for parity with Claude Code hooks.
-- Eval coverage for spike, data-migration, ops-readiness, UX persona, and the
-  security PoC path.
+- Trace-scoped LLM graders see only the first 12 and last 12 messages of a run.
+- Cold-start classification variance (feature vs small).
+
+## Candidates
+
+- Dream: a scheduled or `/loop`-driven runner that resumes a dream unattended
+  and notifies when the decision queue needs the user.
+- Dream: per-milestone PRs (stacked) instead of one branch, for teams.
 - Team distribution (marketplace) if this graduates beyond personal use.
-- Untag the judge-robustness phrasings (item 9) once real usage shows whether
-  they're needed.
+- Dropped from v1's list: a `Stop` hook that refuses to finish while tests fail.
+  Current models keep the tests-as-contract rule without enforcement, so it isn't
+  worth the upkeep.

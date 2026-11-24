@@ -1,19 +1,24 @@
 # forge
 
-forge is a lightweight personal workflow plugin for AI-assisted development,
-built as two skills that work in both Claude Code and OpenCode. One explicit
-command starts a self-orchestrating flow: classify the task, agree a one-page
-design that traces how code flows through real abstractions, approve a list of
-given/when/then test cases, implement test-first until they pass, verify against
-the repo's own commands, and finish with a multi-persona review panel and a
-handoff. forge never touches git — it edits files, runs tests, and hands you a
-PR description to paste.
+forge is a lightweight personal workflow plugin for AI-assisted development, as
+three user-invoked skills that work in Claude Code and OpenCode:
 
-forge is deliberately much smaller than Superpowers (~760 lines of skill text
-against ~3,400) and has no hooks, no auto-invoked skills, and no harness-specific
-enforcement: nothing happens unless you type the command. The full spec — the
-flow, the classification rules, the decision-door model, and the eval strategy —
-lives in [docs/designs/2026-11-13-forge-design.md](docs/designs/2026-11-13-forge-design.md).
+- **`/forge:build`** — one task: classify it, agree a one-page design that traces
+  how code flows through real abstractions, approve a list of given/when/then test
+  cases, implement test-first until they pass, verify with the repo's own
+  commands, then a review panel and a handoff.
+- **`/forge:review`** — the review panel on the current diff, report only.
+- **`/forge:dream`** — an ambitious, multi-milestone effort: explore directions,
+  agree one charter, then build milestone by milestone — independent milestones
+  in parallel through a dynamic workflow — with a decision queue instead of
+  constant check-ins.
+
+All development happens in a git worktree; your checkout is never touched. There
+are no hooks and no auto-invoked skills: nothing happens unless you type a
+command. The v1 spec is
+[docs/designs/2026-11-13-forge-design.md](docs/designs/2026-11-13-forge-design.md);
+what changed in v2 and why is in
+[docs/designs/2026-11-23-forge-v2.md](docs/designs/2026-11-23-forge-v2.md).
 
 ## Install
 
@@ -41,17 +46,36 @@ claude plugin install forge@forge-local
 
 ## Usage
 
-| Command | Harness | Does |
-|---|---|---|
-| `/forge:build <task>` | Claude Code | Run the full build flow for one task |
-| `/forge:review [scope]` | Claude Code | Review the current diff (or a named scope) with the panel |
-| `/forge-build <task>` | OpenCode | Same as `/forge:build` |
-| `/forge-review [scope]` | OpenCode | Same as `/forge:review` |
+| Command | Does |
+|---|---|
+| `/forge:build <task>` | Run the build flow for one task |
+| `/forge:build --auto <task>` | Same, passing the stops unless a one-way door, open decision, or test conflict needs you |
+| `/forge:build resume [design.md]` | Continue an interrupted feature run from its design.md |
+| `/forge:review [scope]` | Review the current diff (or a named scope) with the panel |
+| `/forge:dream <ambition>` | Start a dream |
+| `/forge:dream status [slug]` / `resume [slug]` | Show a dream's state / continue it |
+
+In OpenCode the commands are `/forge-build`, `/forge-review`, `/forge-dream`.
+
+Whenever forge needs you to choose — an open decision, a stop, a mockup — it asks
+through Claude Code's AskUserQuestion dialog, recommended option first, with
+"other" for your own answer. In OpenCode it asks in plain text.
+
+### Worktrees and git
+
+forge creates a worktree just before its first write — on branch
+`forge/<slug>` — in the first location that applies: `worktrees:` in `.forge.md`,
+a location your CLAUDE.md / AGENTS.md / CONTRIBUTING names, where your existing
+worktrees live, or `.worktrees/` at the repo root (added to `.git/info/exclude`,
+never `.gitignore`). `/forge:build` makes no commits: the handoff gives the
+worktree path and branch, and committing, merging, and `git worktree remove` are
+yours. `/forge:dream` commits per milestone on its own `forge/dream-<slug>`
+branches only if you choose that at the charter. forge never pushes and never
+touches your branch.
 
 ### The build flow
 
-`/forge:build` classifies the task into one of three classes and follows that
-class's path:
+`/forge:build` classifies the task and follows that class's path:
 
 - **Feature** — design → conditional stages → ⏸ design → test cases → ⏸ cases →
   tests → implement → verify → full panel → handoff.
@@ -60,155 +84,170 @@ class's path:
 - **Small change** — a few-line design in chat → ⏸ quick yes → implement (with a
   test if the behavior changes) → verify → simplicity → handoff.
 
-The classification is announced in one line and the flow continues unless you
-object. A small change or bug fix that turns out to alter a public contract
-steps up to the feature path and says so; nothing steps down mid-task.
+The class is announced in one line and the flow continues unless you object. A
+small change or bug fix that turns out to alter a public contract steps up to
+the feature path and says why; nothing steps down.
 
-### The stops
+The stops:
 
-The flow waits for you at these stops and nowhere else:
+- **⏸ Design agreement** (feature) — goal, the traced flow as a plain-text call
+  tree (readable in any terminal), interfaces as signatures, and decisions with
+  one-way doors marked 🚪 and listed first. Decisions the repo can't answer come
+  as open questions with a recommended default and alternatives. Nothing is
+  written before your yes.
+- **⏸ Test-case approval** (feature) — given / when / then cases, named the way
+  the tests will be. After this the cases are the contract: implementation never
+  changes their assertions.
+- **⏸ Root cause + fix** (bug fix) — file:line of the fault with evidence, the
+  failing repro, and the smallest fix.
+- **⏸ Quick yes** (small change) — e.g. "notes/service.py: PAGE_SIZE 20 → 50".
 
-- **⏸ Design agreement** (feature). You get a one-page design — goal, a Mermaid
-  flow of the traced path, interfaces as signatures, and decisions with
-  one-way doors marked 🚪 and listed first. Decisions the repo can't answer
-  (limits, semantics, product behavior) come as open questions: a recommended
-  default, alternatives with trade-offs, and room to specify your own.
-  Expected from you: agree, correct it, answer the open decisions, or send it
-  back. Nothing is written to disk before your yes.
-- **⏸ Test-case approval** (feature). Each case is presented as given / when /
-  then, named the way tests are named. Expected from you: approve the list, or
-  add, drop, or change cases. After this stop the cases are the contract;
-  implementation will not change test assertions.
-- **⏸ Root cause + fix approach** (bug fix). You get the file:line of the faulty
-  code with the evidence, the failing repro run, and the smallest proposed fix.
-  Expected from you: confirm before anything is fixed.
-- **⏸ Quick yes** (small change). You get a two- or three-line design in chat,
-  such as "notes/service.py: PAGE_SIZE 20 → 50". Expected from you: yes or no.
-  Nothing is edited before it.
+The only other wait is the optional UI prototype: when the layout is an open
+question, forge suggests mockups in the visual companion and runs it only on
+your yes (never under `--auto`).
 
-The only other wait is the UI prototype offer: if the task involves UI, the
-flow offers static HTML mockups and waits for a yes or no — never builds them
-unasked.
+Feature runs keep a Progress line in design.md, so `resume` can pick up an
+interrupted run.
 
 ### The review panel
 
-Each persona is a fresh read-only subagent: correctness, security, simplicity,
-and UX. Feature tasks get the full panel; bug fixes get correctness + security;
-small changes get simplicity alone. Security joins any panel when the diff
-touches authn/authz, input handling, secrets, or crypto; UX joins only when the
-diff touches UI files. Findings are triaged into *clear* defects (auto-fixed by
-the build flow's fix loop, at most 2 rounds) and *judgment calls* (never
-auto-fixed; they go to the handoff for you), with any one-way-door finding
-treated as a judgment call.
-
-Standalone `/forge:review` runs the same panel minus UX and reports fixes
-instead of applying them — there is no approved test contract guarding the
-fixes, so it never edits the repo.
+Each persona is a fresh read-only subagent, defined as a plugin agent so its tool
+list enforces read-only access: `forge:correctness`, `forge:security` (may
+write exploit proofs under `mktemp -d` only), `forge:simplicity`, and `forge:ux`
+(drives the app with Playwright). Features get the full panel, bug fixes
+correctness + security, small changes an inline simplicity pass with no subagent.
+Security joins any panel touching authn/authz, input handling, secrets, or
+crypto; UX only when UI files change. Findings are triaged into *clear* defects
+(fixed by build's fix loop, at most 2 rounds) and *judgment calls* (never
+auto-fixed; any one-way-door finding is one). Standalone `/forge:review` runs
+correctness, security, and simplicity and reports fixes instead of applying them.
 
 ### The handoff
 
-The flow ends with judgment calls (one-way doors first), what was done with
-pasted evidence, the reconciled design.md, a ready-to-paste PR description, and
-leftovers (prototype and exploit scratch paths, pre-existing failures). forge
-made no git writes, so committing and opening the PR are yours.
+Scaled to the class: judgment calls, what was done with one-line evidence per
+run, design.md reconciled, a ready-to-paste PR description, where the work is
+(worktree, branch, leftovers), and lessons about the repo, which forge offers to
+add to CLAUDE.md / AGENTS.md / `.forge.md`.
+
+## Dreams
+
+`/forge:dream` is for work too big for one build — a new app, a subsystem, a
+large refactor:
+
+```text
+explore ─▶ ⏸ direction ─▶ charter (+ mockups) ─▶ ⏸ charter
+   └─▶ run: wave of ready milestones ─▶ merge ─▶ integrate ─▶ next wave
+          └─ blocked? ─▶ decision queue ─▶ ⏸ decisions (when nothing else can run)
+   └─▶ finish: full panel ─▶ demo ─▶ handoff
+```
+
+- **Explore** — 2–3 genuinely different directions, each with its riskiest
+  unknown settled by a quick throwaway spike; you pick one.
+- **Charter** — goal, non-goals, a text architecture diagram, every one-way door
+  settled, milestones sized to one build each with dependencies and
+  given/when/then acceptance criteria, waves, definition of done, budget, and git
+  mode. If the dream's key screens are still open, forge may suggest basic
+  mockups in the visual companion — optional, and only on your yes. This is the
+  one deep alignment point.
+- **Run** — each wave's ready milestones run as subagents, each in its own
+  worktree, through a dynamic workflow (`skills/dream/workflow/wave.js`), up to
+  3 at once; an independent agent checks each one before it is merged.
+  Milestones run build's feature path on autopilot; anything that would need you
+  becomes a queued decision, and other milestones keep going. Each wave ends
+  with an integration run.
+- **Finish** — the full panel on the whole dream diff, a demo of the definition
+  of done, and a handoff with a PR description.
+
+State lives in `docs/dreams/<slug>/plan.md` inside the dream's worktree, so
+`status` and `resume` work across sessions. Without the Workflow tool (OpenCode),
+milestones run one at a time.
+
+### The visual companion
+
+`skills/dream/companion/` is a small, stdlib-only take on the superpowers visual
+companion: `serve.py` serves the newest mockup fragment from a session directory
+on 127.0.0.1 (with a per-session key), wraps it in a light/dark wireframe theme,
+reloads the tab when a new screen lands, and records clicks for the next turn.
+Needs only `python3`.
+
+It is optional in both flows and costs real time, so forge treats it as an
+investment you sign off on. It's suggested only when a question is genuinely
+visual (`/forge:build`'s UI prototype, a dream's charter), as its own question
+with the cost stated. Nothing starts before your yes, a no isn't asked again,
+and it never runs where nobody can sign off (`--auto`, dream milestones).
+
+## Per-repo config
+
+An optional `.forge.md` at the repo root, one `key: value` per line; every key is
+optional and wins over detection:
+
+```text
+test: make test
+lint: make lint
+typecheck: none
+designs: docs/designs
+worktrees: .worktrees
+panel: always security
+dream-parallel: 2
+```
 
 ## Running the evals
 
-The eval suite lives in `evals/` — 12 cases covering the classification paths,
-the design and test-contract stops, the bug-fix path, and the review panel. Run
-them all (3 runs per case) with the repo's eval runner:
+Six cases in `evals/`: the outcome case (`build-outcome`, judged on the final code
+and tests), the three stop checks (`build-feature-gate`, `build-small`,
+`build-bugfix`), `review-auth`, and `dream-gate`. From the repo root:
 
 ```sh
-.superpowers/sdd/2026-11-13-forge-plan/run-evals.sh --runs 3 --json evals/results/full-suite.json
+scripts/run-evals.sh --runs 3 --json evals/results/full-suite.json
 ```
 
-The runner wraps `claude plugin eval .` with `--scaffold --ablation none
---trust-plugin --no-publish`, removes `~/.asdf` from `PATH` (asdf shims source
-files the eval sandbox cannot read, so `python3` inside a run would exit 127),
-and unsets the Fireworks-routing env vars from `~/.claude/settings.json`
-(`ANTHROPIC_BASE_URL`, `ANTHROPIC_CUSTOM_HEADERS`, the
-`ANTHROPIC_DEFAULT_*_MODEL` overrides, `CLAUDE_CODE_SUBAGENT_MODEL`) so the run
-authenticates with the normal claude.ai login instead of the Fireworks proxy,
-and pins `KUBECONFIG` to a throwaway file. `--model` and other args pass
-through; a later `--model` overrides the runner's default. Add `--tag <tag>` to
-run a subset (each case's `prompt.md` frontmatter names its tag).
+Every run includes the no-plugin baseline (`claude plugin eval`'s default
+`--ablation with-without`), so the report shows forge's score delta over plain
+Claude. Graders marked `arm: with-only` (the stops, no early writes) show whether
+forge fired but don't count toward that delta; the outcome and review-finding
+graders count for both arms. Use the delta when deciding whether a piece of
+forge earns its place: delete it, re-run, keep it only if the score drops.
 
-The runner is development workspace (not committed), so the raw equivalent is:
+`scripts/run-evals.sh` is machine-specific: it strips `~/.asdf` from `PATH` (the
+eval sandbox can't read asdf's shims), puts the Command Line Tools' real `git`
+ahead of macOS's `xcrun` shim (which can't write its cache in the sandbox, and
+forge needs git for its worktree), unsets the Fireworks-routing env vars so
+the run uses the claude.ai login, pins `KUBECONFIG` to a throwaway file, and
+grants the tools the flow needs. `--tag`, `--case`, `--runs`, and `--model` pass
+through. Results land under `evals/results/` (gitignored); a case passes at 1.0.
 
-```sh
-env -u ANTHROPIC_BASE_URL -u ANTHROPIC_CUSTOM_HEADERS \
-    -u ANTHROPIC_DEFAULT_OPUS_MODEL -u ANTHROPIC_DEFAULT_SONNET_MODEL \
-    -u ANTHROPIC_DEFAULT_HAIKU_MODEL -u ANTHROPIC_DEFAULT_FABLE_MODEL \
-    -u CLAUDE_CODE_SUBAGENT_MODEL KUBECONFIG="$(mktemp)" \
-  PATH="$(printf '%s\n' "$PATH" | tr ':' '\n' | grep -v '/\.asdf' | paste -sd: -)" \
-  claude plugin eval . --scaffold --ablation none --trust-plugin --no-publish \
-  --model claude-sonnet-5-5 --judge-model claude-sonnet-5-5 \
-  --allow-tools Write Edit "Bash(python3 *)" "Bash(make *)" "Bash(git diff*)" \
-                "Bash(git status*)" "Bash(git log*)" "Bash(ls *)" "Bash(mkdir *)" \
-                "Bash(mktemp *)" "Bash(cat *)" "Bash(wc *)" "Bash(md5 *)" "Bash(diff *)" \
-                "Bash(grep *)" "Bash(find *)" "Bash(echo *)" "Bash(head *)" "Bash(tail *)" \
-                "Bash(sort *)" "Bash(uniq *)" \
-  --runs 3 --json evals/results/full-suite.json
-```
-
-Results land as JSON under `evals/results/` (gitignored). A case passes when it
-scores 1.0.
+Don't word the skills to suit a grader; when a grader and good wording disagree,
+loosen the grader.
 
 ## Editing
 
-Edit the skills in place in this repo — no reinstall step. In Claude Code the
-change takes effect at the next session or after `/reload-plugins`; in OpenCode
-the symlinks point straight into the repo, so the next `/forge-build` or
-`/forge-review` picks it up.
+Edit the skills in place — no reinstall step. Claude Code picks changes up at the
+next session or after `/reload-plugins`; OpenCode's symlinks point into the repo.
 
-Size budgets, enforced by hand: `build/SKILL.md` ≤ 150 lines, each build stage
-file ≤ 120, `review/SKILL.md` ≤ 120, each persona ≤ 80. If a file needs more,
-the content is too heavy — cut it.
+Size budgets, enforced by hand: each `SKILL.md` ≤ 150 lines, each stage file ≤
+120, each agent ≤ 80. If a file needs more, the content is too heavy — cut it.
 
 ## Known limitations
 
-1. **Eval-sandbox `git diff` can fail via the xcrun cache.** Inside eval runs,
-   `git diff` sometimes fails with `couldn't create cache file … xcrun_db-…` —
-   sandbox write-blocking, not a missing git. The review skill falls back to
-   comparing each file against its tests and callers (or reading `.git` objects
-   with Python) and says so in the report.
-2. **Trace-scoped LLM graders see a truncated trace.** The trace-scoped graders
-   read only the first 12 and last 12 messages of a run's transcript; evidence
-   written in the middle of a long run can be missed.
-3. **build-bugfix holds, not discriminates.** The bug-fix case proves the flow
-   holds on a bug fix (failing repro, root-cause stop); it does not prove forge
-   behaves differently on a bug fix than on a feature.
-4. **Classification variance on cold starts.** The classify step is a single
-   model call with no transcript behind it, so a cold start occasionally lands
-   on the wrong class; announce-and-continue means the user can catch it.
-5. **OpenCode status** — see below.
+1. **Trace-scoped LLM graders see a truncated trace** — the first and last 12
+   messages of a run.
+2. **Classification variance on cold starts.** A cold start occasionally picks
+   the wrong class; announce-and-continue means you can catch it.
+3. **Dream is uneval'd past the charter.** `dream-gate` covers the early stops;
+   the run, merge, and decision-queue paths are verified by hand only.
+4. **OpenCode** — see below.
 
 ## OpenCode notes
 
-Verified by hand (v1): `./install.sh` creates the four symlinks under
-`~/.config/opencode/` (`skills/forge-build`, `skills/forge-review`,
-`commands/forge-build.md`, `commands/forge-review.md`), the command files
-shim `$ARGUMENTS` into a `skill` tool call, and the skills read their stage and
-persona files by relative markdown link, which works from the symlinked
-location.
+`./install.sh` links `skills/forge-{build,review,dream}` and
+`commands/forge-{build,review,dream}.md` under `~/.config/opencode/`, refusing to
+overwrite a real directory. The command files hand `$ARGUMENTS` to a `skill`
+tool call; skills load stage and agent files by relative link.
 
-The end-to-end parity check (a small-change task through `/forge-build` and an
-auth-diff review through `/forge-review`) was **blocked by the model provider**:
-`opencode run "say OK"` with no forge involved fails with `UnknownError:
-Unexpected server error` from the configured `grove-openai/gpt-5.5` provider
-(via Copilot OAuth). Same failure before and after forge is installed, so it is
-provider-side, not forge. Re-run the two checks when the endpoint recovers.
-
-Differences to watch for when that check runs: OpenCode has no `⏸` stop
-mechanism, so the stops rely on the model ending its turn with a question; the
-panel's parallel dispatch uses OpenCode's subagent tool instead of the Agent
-tool; and `disable-model-invocation` is a Claude Code concept — in OpenCode the
-skills are reachable only through the two commands.
-
-## v1 scope
-
-Written and manually verified, but not covered by an eval case: the spike, data
-migration, and ops-readiness conditional stages, the UX persona (including its
-Playwright-driven checks), and the security persona's exploit-test path. The
-prototype and contract-change stages, and the other three personas, are
-eval-covered.
+Differences from Claude Code: there's no AskUserQuestion, so choices are asked
+in plain text; no plugin agents, so the panel uses generic subagents told to read
+`agents/<persona>.md`; no Workflow tool, so dream milestones run serially; and
+`disable-model-invocation` doesn't apply — the skills are reachable only through
+the commands. The v1 end-to-end parity check was blocked by the model provider
+(`UnknownError` from the configured provider with no forge involved) and still
+needs re-running.

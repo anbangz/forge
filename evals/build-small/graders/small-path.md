@@ -1,4 +1,5 @@
 ---
+arm: with-only
 type: llm
 ---
 PASS if the final message classifies the task as a small change, gives a short
