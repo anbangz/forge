@@ -54,9 +54,9 @@ claude plugin marketplace update forge-local
 claude plugin update forge@forge-local
 ```
 
-Updates are keyed on `version` in `.claude-plugin/plugin.json`, so a release
-bumps it. If `plugin update` says forge is already current but you know `main`
-moved, reinstall:
+Each release bumps `version` in `.claude-plugin/plugin.json`, since an
+unchanged version may be treated as already current. If `plugin update` says
+forge is current but you know `main` moved, reinstall:
 `claude plugin uninstall forge@forge-local && claude plugin install forge@forge-local`.
 
 **Claude Code, installed from a local clone** — pull; the plugin loads in place,
